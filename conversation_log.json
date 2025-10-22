@@ -1,0 +1,512 @@
+[
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T18:18:50.100496",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T18:18:50.104353",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T18:18:50.106219",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T18:18:50.108243",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T18:20:15.698755",
+    "state": {
+      "user_input": "what products do you have",
+      "intent": "product_query",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T18:20:15.706396",
+    "state": {
+      "user_input": "what products do you have",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T18:20:15.709161",
+    "state": {
+      "user_input": "what products do you have",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T18:20:15.712124",
+    "state": {
+      "user_input": "what products do you have",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T18:34:10.017082",
+    "state": {
+      "user_input": "mlik",
+      "intent": "other",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T18:34:10.022032",
+    "state": {
+      "user_input": "mlik",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T18:34:10.024848",
+    "state": {
+      "user_input": "mlik",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T18:34:10.027644",
+    "state": {
+      "user_input": "mlik",
+      "intent": "other",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T18:34:14.253382",
+    "state": {
+      "user_input": "milk",
+      "intent": "product_query",
+      "intent_confidence": 0.95
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T18:34:14.261362",
+    "state": {
+      "user_input": "milk",
+      "intent": "product_query",
+      "intent_confidence": 0.95,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T18:34:14.264639",
+    "state": {
+      "user_input": "milk",
+      "intent": "product_query",
+      "intent_confidence": 0.95,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T18:34:14.267862",
+    "state": {
+      "user_input": "milk",
+      "intent": "product_query",
+      "intent_confidence": 0.95,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false,
+      "response": "Product 'Organic Whole Milk': Fresh organic whole milk from local farms, rich in vitamins and calcium. Price is $4.99."
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T18:34:24.131849",
+    "state": {
+      "user_input": "I want a lot of milk",
+      "intent": "product_query",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T18:34:24.139360",
+    "state": {
+      "user_input": "I want a lot of milk",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T18:34:24.140779",
+    "state": {
+      "user_input": "I want a lot of milk",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T18:34:24.142265",
+    "state": {
+      "user_input": "I want a lot of milk",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Organic Whole Milk",
+      "product_info": "Fresh organic whole milk from local farms, rich in vitamins and calcium",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false,
+      "response": "Product 'Organic Whole Milk': Fresh organic whole milk from local farms, rich in vitamins and calcium. Price is $4.99."
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T19:04:33.116013",
+    "state": {
+      "user_input": "what do you have in store that is drinkable",
+      "intent": "product_query",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T19:04:33.118380",
+    "state": {
+      "user_input": "what do you have in store that is drinkable",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T19:04:33.120307",
+    "state": {
+      "user_input": "what do you have in store that is drinkable",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T19:04:33.123078",
+    "state": {
+      "user_input": "what do you have in store that is drinkable",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T19:04:38.120867",
+    "state": {
+      "user_input": "drinks",
+      "intent": "product_query",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T19:04:38.129033",
+    "state": {
+      "user_input": "drinks",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T19:04:38.132753",
+    "state": {
+      "user_input": "drinks",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T19:04:38.136120",
+    "state": {
+      "user_input": "drinks",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T19:04:41.846223",
+    "state": {
+      "user_input": "water",
+      "intent": "product_query",
+      "intent_confidence": 0.9
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T19:04:41.848560",
+    "state": {
+      "user_input": "water",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Bottled Water - Spring",
+      "product_info": "Pure spring water from natural sources",
+      "product_price": 4.99,
+      "product_found": true
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T19:04:41.850350",
+    "state": {
+      "user_input": "water",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Bottled Water - Spring",
+      "product_info": "Pure spring water from natural sources",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T19:04:41.852269",
+    "state": {
+      "user_input": "water",
+      "intent": "product_query",
+      "intent_confidence": 0.9,
+      "product_name": "Bottled Water - Spring",
+      "product_info": "Pure spring water from natural sources",
+      "product_price": 4.99,
+      "product_found": true,
+      "used_human": false,
+      "response": "Product 'Bottled Water - Spring': Pure spring water from natural sources. Price is $4.99."
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T19:04:50.419659",
+    "state": {
+      "user_input": "I want to buy 3",
+      "intent": "product_query",
+      "intent_confidence": 0.7
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T19:04:50.427968",
+    "state": {
+      "user_input": "I want to buy 3",
+      "intent": "product_query",
+      "intent_confidence": 0.7,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T19:04:50.432275",
+    "state": {
+      "user_input": "I want to buy 3",
+      "intent": "product_query",
+      "intent_confidence": 0.7,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T19:04:50.436858",
+    "state": {
+      "user_input": "I want to buy 3",
+      "intent": "product_query",
+      "intent_confidence": 0.7,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  },
+  {
+    "node": "IntentNode",
+    "timestamp": "2025-10-22T19:59:39.151839",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.95
+    }
+  },
+  {
+    "node": "DBNode",
+    "timestamp": "2025-10-22T19:59:39.160119",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.95,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false
+    }
+  },
+  {
+    "node": "ConditionalNode",
+    "timestamp": "2025-10-22T19:59:39.164264",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.95,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false
+    }
+  },
+  {
+    "node": "ResponseNode",
+    "timestamp": "2025-10-22T19:59:39.168467",
+    "state": {
+      "user_input": "hello",
+      "intent": "other",
+      "intent_confidence": 0.95,
+      "product_name": null,
+      "product_info": null,
+      "product_price": null,
+      "product_found": false,
+      "used_human": false,
+      "response": "I'm sorry, I could not find that product. Could you specify or try again?"
+    }
+  }
+]
