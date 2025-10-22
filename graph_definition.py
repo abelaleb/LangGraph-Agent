@@ -49,6 +49,8 @@ def append_json_entry(filename: str, entry: dict):
 
 
 # Node 1: IntentNode - classify intent via Gemini model
+# Node 1: IntentNode - classify intent via Gemini model
+# Node 1: IntentNode - classify intent via Gemini model
 def intent_node(state: GraphState) -> GraphState:
     """
     Classify customer query intent using Gemini with retry logic.
@@ -57,17 +59,27 @@ def intent_node(state: GraphState) -> GraphState:
     start_time = time.time()
     user_query = state.get('user_input', '')
 
-    # Prompt for intent classification
-    prompt = (
-        f"Classify the intent of this customer query: '{user_query}'. "
-        "Respond in JSON format with keys 'intent' and 'confidence'. "
-        "Valid intents: product_query, price_query, store_info, complaint, other."
-    )
+    # Enhanced prompt with better examples
+    prompt = f"""Classify the intent of this customer query: '{user_query}'.
+
+Intent Categories:
+- product_query: Searching for a specific product (e.g., "Where is milk?", "Do you have bread?")
+- price_query: Asking about product prices (e.g., "How much is milk?", "What's the price of eggs?")
+- store_info: General store questions (e.g., "How many products do you have?", "What are your hours?", "Where is your store?")
+- complaint: Customer complaints or issues (e.g., "I'm unhappy with service", "Product was damaged")
+- other: Anything else (gibberish, unclear requests, random characters)
+
+For gibberish or meaningless input, use 'other' with LOW confidence (0.1-0.3).
+
+Respond in JSON format with keys 'intent' and 'confidence' (0.0-1.0).
+Example: {{"intent": "store_info", "confidence": 0.95}}
+
+Response:"""
 
     # Retry configuration with exponential backoff
     max_retries = 3
-    retry_delay = 2  # Initial delay in seconds
-    max_backoff = 16  # Maximum backoff time
+    retry_delay = 2
+    max_backoff = 16
 
     intent = "unknown"
     confidence = 0.0
@@ -75,67 +87,109 @@ def intent_node(state: GraphState) -> GraphState:
     for attempt in range(max_retries):
         try:
             response = client.models.generate_content(
-                model="gemini-2.5-flash-lite",
+                model="gemini-2.0-flash-lite",
                 contents=prompt
             )
 
             # Parse JSON response
             response_text = response.text.strip()
 
-            # Handle markdown code blocks
+            # Proper handling of markdown JSON blocks
             if response_text.startswith("```json"):
-                response_text = response_text.replace(
-                    "```json", "").replace("```", "").strip()
+                response_text = response_text.replace("```json", "").replace("```", "").strip()
             elif response_text.startswith("```"):
                 response_text = response_text.replace("```", "").strip()
 
             result = json.loads(response_text)
-            intent = result.get('intent', 'unknown')
-            confidence = float(result.get('confidence', 0.0))
-            break  # Success - exit retry loop
+            intent = result.get("intent", "unknown")
+            confidence = float(result.get("confidence", 0.0))
+            
+            # 🔥 NEW: Post-processing validation for gibberish detection
+            query_lower = user_query.lower().strip()
+            
+            # Check for gibberish patterns
+            is_gibberish = (
+                len(query_lower) < 3 or  # Too short
+                not any(c.isalpha() for c in query_lower) or  # No letters
+                all(c == query_lower for c in query_lower) or  # Repeated character (aaa, ???)
+                not any(word in query_lower for word in [
+                    'milk', 'bread', 'egg', 'banana', 'apple', 'chicken', 'beef', 'fish',
+                    'cheese', 'yogurt', 'water', 'coffee', 'pasta', 'rice', 'how', 'what',
+                    'where', 'when', 'why', 'price', 'cost', 'many', 'much', 'unhappy',
+                    'complaint', 'problem', 'issue', 'product', 'store', 'have', 'sell',
+                    'find', 'located', 'aisle'
+                ])  # No recognizable keywords
+            )
+            
+            # Override high confidence for gibberish
+            if is_gibberish and confidence > 0.5:
+                print(f"[INFO] Detected gibberish query '{user_query}' - lowering confidence")
+                intent = "other"
+                confidence = 0.3  # Force low confidence
+            
+            break  # success → exit retry loop
 
         except Exception as e:
             error_str = str(e)
 
             # Check if it's a 503 (overloaded) error
-            if '503' in error_str and attempt < max_retries - 1:
+            if "503" in error_str and attempt < max_retries - 1:
                 backoff_time = min(retry_delay * (2 ** attempt), max_backoff)
-                print(f"[WARN] Model overloaded (attempt {attempt + 1}/{max_retries}). "
-                      f"Retrying in {backoff_time:.1f}s...")
+                print(f"[WARN] Model overloaded (attempt {attempt + 1}/{max_retries}). Retrying in {backoff_time:.1f}s...")
                 time.sleep(backoff_time)
                 continue
 
-            # Non-retryable error or final attempt - use fallback
-            print(
-                f"[WARN] Intent classification failed: {error_str}. Using fallback.")
-            # Simple keyword-based fallback
+            # Enhanced fallback with gibberish detection
+            print(f"[WARN] Intent classification failed: {error_str}. Using fallback.")
             query_lower = user_query.lower()
-            if any(word in query_lower for word in ['price', 'cost', 'how much']):
-                intent = 'price_query'
+
+            # Detect gibberish/unknown queries with LOW confidence
+            if len(query_lower) < 3 or not any(c.isalpha() for c in query_lower):
+                intent = "other"
+                confidence = 0.3  # Low confidence to trigger HITL
+            
+            # Detect store info queries
+            elif any(word in query_lower for word in ["how many", "number of", "count", "hours", "open", "close", "location", "address", "categories", "departments"]):
+                intent = "store_info"
+                confidence = 0.85
+            
+            # Detect complaint queries
+            elif any(word in query_lower for word in ["unhappy", "complaint", "disappointed", "angry", "frustrated", "issue", "problem", "terrible", "bad service"]):
+                intent = "complaint"
+                confidence = 0.85
+            
+            # Detect price queries
+            elif any(word in query_lower for word in ["price", "cost", "how much"]):
+                intent = "price_query"
                 confidence = 0.6
-            elif any(word in query_lower for word in ['where', 'aisle', 'find', 'located']):
-                intent = 'product_query'
+            
+            # Detect product location queries
+            elif any(word in query_lower for word in ["where", "aisle", "find", "located", "do you have", "sell"]):
+                intent = "product_query"
                 confidence = 0.6
+            
+            # Unknown/ambiguous queries - LOW confidence
             else:
-                intent = 'product_query'
-                confidence = 0.5
+                intent = "other"
+                confidence = 0.4  # Low confidence to potentially trigger HITL
+            
             break
 
-    state['intent'] = intent
-    state['intent_confidence'] = confidence
+    state["intent"] = intent
+    state["intent_confidence"] = confidence
 
     # Logging
     end_time = time.time()
     duration = end_time - start_time
     summary = f"Intent classified as '{intent}' (confidence={confidence:.2f})"
 
-    append_json_entry('execution_log.json', {
+    append_json_entry("execution_log.json", {
         "node": "IntentNode",
         "timestamp": datetime.datetime.now().isoformat(),
         "duration": duration,
         "summary": summary
     })
-    append_json_entry('conversation_log.json', {
+    append_json_entry("conversation_log.json", {
         "node": "IntentNode",
         "timestamp": datetime.datetime.now().isoformat(),
         "state": dict(state)
@@ -154,24 +208,48 @@ except FileNotFoundError:
 
 
 # Node 2: DBNode - lookup product info in local JSON database
+# Node 2: DBNode - lookup product info in local JSON database
 def db_node(state: GraphState) -> GraphState:
     """Query local product database for matching products."""
     start_time = time.time()
     query = state.get('user_input', '')
-    product = find_product(query, PRODUCTS)
-
-    if product:
-        state['product_name'] = product.get('name')
-        state['product_info'] = product.get('description')
-        state['product_price'] = product.get('price')
+    intent = state.get('intent', '')  # 🔥 NEW: Get the intent
+    
+    # 🔥 FIX: Handle store_info intent - no product lookup needed
+    if intent == 'store_info':
+        # Calculate store statistics
+        categories = set(p.get('category', 'Unknown') for p in PRODUCTS)
         state['product_found'] = True
-        summary = f"Found product '{product.get('name')}' (price ${product.get('price')})"
-    else:
-        state['product_name'] = None
-        state['product_info'] = None
+        state['product_name'] = "Store Information"
+        state['product_info'] = (f"We currently have {len(PRODUCTS)} products across "
+                                 f"{len(categories)} categories: {', '.join(sorted(categories))}")
         state['product_price'] = None
-        state['product_found'] = False
-        summary = "Product not found in database"
+        summary = f"Returned store info: {len(PRODUCTS)} products, {len(categories)} categories"
+    
+    # 🔥 FIX: Handle complaint intent - no DB lookup needed
+    elif intent == 'complaint':
+        state['product_found'] = True  # Mark as handled
+        state['product_name'] = "Complaint"
+        state['product_info'] = "Customer complaint logged"
+        state['product_price'] = None
+        summary = "Complaint detected - no DB lookup needed"
+    
+    # Handle product/price queries with actual database search
+    else:
+        product = find_product(query, PRODUCTS)
+
+        if product:
+            state['product_name'] = product.get('name')
+            state['product_info'] = product.get('description')
+            state['product_price'] = product.get('price')
+            state['product_found'] = True
+            summary = f"Found product '{product.get('name')}' (price ${product.get('price')})"
+        else:
+            state['product_name'] = None
+            state['product_info'] = None
+            state['product_price'] = None
+            state['product_found'] = False
+            summary = "Product not found in database"
 
     # Logging
     end_time = time.time()
@@ -263,21 +341,52 @@ def response_node(state: GraphState) -> GraphState:
     """Generate final response based on gathered information."""
     start_time = time.time()
 
+    # Get confidence and intent for display
+    confidence = state.get('intent_confidence', 0.0)
+    intent = state.get('intent', 'unknown')
+
     # Use human response if provided
     if state.get('used_human'):
         response = state.get('response', '')
+        # Add confidence info to human-assisted responses
+        response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f}]"
     else:
-        # Automatic response based on product lookup
-        if state.get('product_found'):
-            name = state.get('product_name')
-            info = state.get('product_info')
-            price = state.get('product_price')
-            response = f"Product '{name}': {info}. Price is ${price}."
+        # 🔥 FIX: Handle each intent type separately
+        intent_type = state.get('intent', '')
+        
+        # Handle store_info intent
+        if intent_type == 'store_info':
+            # Calculate store statistics from PRODUCTS
+            categories = set(p.get('category', 'Unknown') for p in PRODUCTS)
+            response = (f"We currently have {len(PRODUCTS)} products in our database "
+                       f"across {len(categories)} categories: {', '.join(sorted(categories))}.")
+        
+        # Handle complaint intent
+        elif intent_type == 'complaint':
+            response = ("I'm very sorry to hear about your experience. A customer service "
+                       "representative will contact you shortly to address your concerns. "
+                       "Your feedback is important to us.")
+        
+        # Handle product_query and price_query
+        elif intent_type in ['product_query', 'price_query']:
+            if state.get('product_found'):
+                name = state.get('product_name')
+                info = state.get('product_info')
+                price = state.get('product_price')
+                response = f"Product '{name}': {info}. Price is ${price}."
+            else:
+                response = "I'm sorry, I could not find that product. Could you specify or try again?"
+        
+        # Handle other/unknown intent
         else:
-            response = "I'm sorry, I could not find that product. Could you specify or try again?"
+            response = ("I'm not sure I understand your request. Could you please rephrase "
+                       "or ask about our products, prices, or store information?")
+        
+        # Add confidence and intent metadata
+        response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f}]"
 
     state['response'] = response
-    summary = f"Generated response: \"{response}\""
+    summary = f"Generated response for intent '{intent}' with confidence {confidence:.2f}"
 
     # Logging
     end_time = time.time()
