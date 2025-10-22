@@ -1,0 +1,34 @@
+[
+  {
+    "id": "p001",
+    "name": "Almond Milk",
+    "aliases": ["almond milk", "almondmilk"],
+    "aisle": "5",
+    "price": 3.99,
+    "stock": 12
+  },
+  {
+    "id": "p002",
+    "name": "Fresh Orange Juice",
+    "aliases": ["orange juice", "fresh orange juice", "oj"],
+    "aisle": "3",
+    "price": 4.5,
+    "stock": 0
+  },
+  {
+    "id": "p003",
+    "name": "Oat Milk",
+    "aliases": ["oat milk", "oatly", "oatmilk"],
+    "aisle": "5",
+    "price": 3.5,
+    "stock": 6
+  },
+  {
+    "id": "p004",
+    "name": "Bread - Whole Wheat",
+    "aliases": ["bread", "whole wheat bread", "whole wheat"],
+    "aisle": "2",
+    "price": 2.5,
+    "stock": 20
+  }
+]
