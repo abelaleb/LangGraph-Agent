@@ -24,6 +24,7 @@ class GraphState(TypedDict):
     product_found: Optional[bool]
     used_human: Optional[bool]
     response: Optional[str]
+    execution_path: Optional[list]
 
 # Initialize GenAI client (reads GEMINI_API_KEY from environment)
 try:
@@ -47,9 +48,6 @@ def append_json_entry(filename: str, entry: dict):
     with open(filename, 'w') as f:
         json.dump(data, f, indent=2)
 
-
-# Node 1: IntentNode - classify intent via Gemini model
-# Node 1: IntentNode - classify intent via Gemini model
 # Node 1: IntentNode - classify intent via Gemini model
 def intent_node(state: GraphState) -> GraphState:
     """
@@ -58,7 +56,11 @@ def intent_node(state: GraphState) -> GraphState:
     """
     start_time = time.time()
     user_query = state.get('user_input', '')
-
+    
+    if 'execution_path' not in state or state['execution_path'] is None:
+        state['execution_path'] = []
+    state['execution_path'].append("IntentNode")
+    
     # Enhanced prompt with better examples
     prompt = f"""Classify the intent of this customer query: '{user_query}'.
 
@@ -212,6 +214,11 @@ except FileNotFoundError:
 def db_node(state: GraphState) -> GraphState:
     """Query local product database for matching products."""
     start_time = time.time()
+    
+    if 'execution_path' not in state or state['execution_path'] is None:
+        state['execution_path'] = []
+    state['execution_path'].append("DBNode")
+    
     query = state.get('user_input', '')
     intent = state.get('intent', '')  # 🔥 NEW: Get the intent
     
@@ -275,7 +282,11 @@ def conditional_node(state: GraphState) -> GraphState:
     start_time = time.time()
     confidence = state.get('intent_confidence') or 0.0
     threshold = 0.7
-
+    
+    if 'execution_path' not in state or state['execution_path'] is None:
+        state['execution_path'] = []
+    state['execution_path'].append("ConditionalNode")
+    
     if confidence < threshold:
         state['used_human'] = True
         summary = f"Low confidence ({confidence:.2f}); routing to human-in-the-loop"
@@ -305,7 +316,11 @@ def conditional_node(state: GraphState) -> GraphState:
 def hitl_node(state: GraphState) -> GraphState:
     """Request human intervention for low-confidence queries."""
     start_time = time.time()
-
+    
+    if 'execution_path' not in state or state['execution_path'] is None:
+        state['execution_path'] = []
+    state['execution_path'].append("HITLNode")
+    
     print("\n" + "="*60)
     print("⚠️  HUMAN INTERVENTION REQUIRED")
     print("="*60)
@@ -341,6 +356,11 @@ def response_node(state: GraphState) -> GraphState:
     """Generate final response based on gathered information."""
     start_time = time.time()
 
+    # 🔥 FIX: Track execution path with CORRECT node name
+    if 'execution_path' not in state or state['execution_path'] is None:
+        state['execution_path'] = []
+    state['execution_path'].append("ResponseNode")  # ← Changed from "ConditionalNode"
+    
     # Get confidence and intent for display
     confidence = state.get('intent_confidence', 0.0)
     intent = state.get('intent', 'unknown')
@@ -348,10 +368,8 @@ def response_node(state: GraphState) -> GraphState:
     # Use human response if provided
     if state.get('used_human'):
         response = state.get('response', '')
-        # Add confidence info to human-assisted responses
-        response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f}]"
     else:
-        # 🔥 FIX: Handle each intent type separately
+        # Handle each intent type separately
         intent_type = state.get('intent', '')
         
         # Handle store_info intent
@@ -381,9 +399,10 @@ def response_node(state: GraphState) -> GraphState:
         else:
             response = ("I'm not sure I understand your request. Could you please rephrase "
                        "or ask about our products, prices, or store information?")
-        
-        # Add confidence and intent metadata
-        response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f}]"
+    
+    # 🔥 FIX: Add metadata ONCE at the end (removed duplicate)
+    execution_path_str = ' → '.join(state.get('execution_path', ['Unknown']))
+    response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f} | Path: {execution_path_str}]"
 
     state['response'] = response
     summary = f"Generated response for intent '{intent}' with confidence {confidence:.2f}"
@@ -395,7 +414,8 @@ def response_node(state: GraphState) -> GraphState:
         "node": "ResponseNode",
         "timestamp": datetime.datetime.now().isoformat(),
         "duration": duration,
-        "summary": summary
+        "summary": summary,
+        "execution_path": state.get('execution_path', [])  # 🔥 NEW: Log the path
     })
     append_json_entry('conversation_log.json', {
         "node": "ResponseNode",
@@ -404,6 +424,7 @@ def response_node(state: GraphState) -> GraphState:
     })
 
     return state
+
 
 
 # Build the workflow graph
