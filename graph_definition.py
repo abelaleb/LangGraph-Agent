@@ -22,6 +22,9 @@ class GraphState(TypedDict):
     product_info: Optional[str]
     product_price: Optional[float]
     product_found: Optional[bool]
+    product_stock: Optional[int] 
+    product_aisle: Optional[str] 
+    product_unit: Optional[str] 
     used_human: Optional[bool]
     response: Optional[str]
     execution_path: Optional[list]
@@ -35,8 +38,6 @@ except Exception as e:
     print("Please ensure GEMINI_API_KEY is set in your .env file")
     raise
 
-
-# Helper to append a log entry to a JSON file
 def append_json_entry(filename: str, entry: dict):
     """Append a log entry to a JSON file, creating it if it doesn't exist."""
     try:
@@ -48,7 +49,7 @@ def append_json_entry(filename: str, entry: dict):
     with open(filename, 'w') as f:
         json.dump(data, f, indent=2)
 
-# Node 1: IntentNode - classify intent via Gemini model
+# Node 1: IntentNode 
 def intent_node(state: GraphState) -> GraphState:
     """
     Classify customer query intent using Gemini with retry logic.
@@ -66,6 +67,7 @@ def intent_node(state: GraphState) -> GraphState:
 
 Intent Categories:
 - product_query: Searching for a specific product (e.g., "Where is milk?", "Do you have bread?")
+- stock_query: Asking about product quantity/availability (e.g., "How much milk is available?", "How many eggs in stock?", "Do you have milk available?")
 - price_query: Asking about product prices (e.g., "How much is milk?", "What's the price of eggs?")
 - store_info: General store questions (e.g., "How many products do you have?", "What are your hours?", "Where is your store?")
 - complaint: Customer complaints or issues (e.g., "I'm unhappy with service", "Product was damaged")
@@ -164,7 +166,11 @@ Response:"""
             elif any(word in query_lower for word in ["price", "cost", "how much"]):
                 intent = "price_query"
                 confidence = 0.6
-            
+            # Detect stock/quantity queries
+            elif any(word in query_lower for word in ["how much", "how many", "in stock", "available", "quantity", "left"]) and not any(word in query_lower for word in ["cost", "price", "dollar", "$"]):
+                intent = "stock_query"
+                confidence = 0.75
+
             # Detect product location queries
             elif any(word in query_lower for word in ["where", "aisle", "find", "located", "do you have", "sell"]):
                 intent = "product_query"
@@ -210,7 +216,6 @@ except FileNotFoundError:
 
 
 # Node 2: DBNode - lookup product info in local JSON database
-# Node 2: DBNode - lookup product info in local JSON database
 def db_node(state: GraphState) -> GraphState:
     """Query local product database for matching products."""
     start_time = time.time()
@@ -220,28 +225,29 @@ def db_node(state: GraphState) -> GraphState:
     state['execution_path'].append("DBNode")
     
     query = state.get('user_input', '')
-    intent = state.get('intent', '')  # 🔥 NEW: Get the intent
+    intent = state.get('intent', '')
     
-    # 🔥 FIX: Handle store_info intent - no product lookup needed
+    # Handle store_info intent
     if intent == 'store_info':
-        # Calculate store statistics
         categories = set(p.get('category', 'Unknown') for p in PRODUCTS)
         state['product_found'] = True
         state['product_name'] = "Store Information"
         state['product_info'] = (f"We currently have {len(PRODUCTS)} products across "
                                  f"{len(categories)} categories: {', '.join(sorted(categories))}")
         state['product_price'] = None
-        summary = f"Returned store info: {len(PRODUCTS)} products, {len(categories)} categories"
+        state['product_stock'] = None  # NEW
+        summary = f"Returned store info: {len(PRODUCTS)} products"
     
-    # 🔥 FIX: Handle complaint intent - no DB lookup needed
+    # Handle complaint intent
     elif intent == 'complaint':
-        state['product_found'] = True  # Mark as handled
+        state['product_found'] = True
         state['product_name'] = "Complaint"
         state['product_info'] = "Customer complaint logged"
         state['product_price'] = None
-        summary = "Complaint detected - no DB lookup needed"
+        state['product_stock'] = None  
+        summary = "Complaint detected"
     
-    # Handle product/price queries with actual database search
+    # Handle product/price/stock queries
     else:
         product = find_product(query, PRODUCTS)
 
@@ -249,14 +255,18 @@ def db_node(state: GraphState) -> GraphState:
             state['product_name'] = product.get('name')
             state['product_info'] = product.get('description')
             state['product_price'] = product.get('price')
+            state['product_stock'] = product.get('stock')  
+            state['product_aisle'] = product.get('aisle')  
+            state['product_unit'] = product.get('unit')    
             state['product_found'] = True
-            summary = f"Found product '{product.get('name')}' (price ${product.get('price')})"
+            summary = f"Found '{product.get('name')}' - Stock: {product.get('stock')}, Price: ${product.get('price')}"
         else:
             state['product_name'] = None
             state['product_info'] = None
             state['product_price'] = None
+            state['product_stock'] = None  
             state['product_found'] = False
-            summary = "Product not found in database"
+            summary = "Product not found"
 
     # Logging
     end_time = time.time()
@@ -266,11 +276,6 @@ def db_node(state: GraphState) -> GraphState:
         "timestamp": datetime.datetime.now().isoformat(),
         "duration": duration,
         "summary": summary
-    })
-    append_json_entry('conversation_log.json', {
-        "node": "DBNode",
-        "timestamp": datetime.datetime.now().isoformat(),
-        "state": dict(state)
     })
 
     return state
@@ -356,10 +361,10 @@ def response_node(state: GraphState) -> GraphState:
     """Generate final response based on gathered information."""
     start_time = time.time()
 
-    # 🔥 FIX: Track execution path with CORRECT node name
+    # Track execution path with correct node name
     if 'execution_path' not in state or state['execution_path'] is None:
         state['execution_path'] = []
-    state['execution_path'].append("ResponseNode")  # ← Changed from "ConditionalNode"
+    state['execution_path'].append("ResponseNode")
     
     # Get confidence and intent for display
     confidence = state.get('intent_confidence', 0.0)
@@ -385,22 +390,60 @@ def response_node(state: GraphState) -> GraphState:
                        "representative will contact you shortly to address your concerns. "
                        "Your feedback is important to us.")
         
-        # Handle product_query and price_query
-        elif intent_type in ['product_query', 'price_query']:
+        # NEW: Handle stock_query intent (quantity/availability questions)
+        elif intent_type == 'stock_query':
             if state.get('product_found'):
                 name = state.get('product_name')
+                stock = state.get('product_stock')
+                unit = state.get('product_unit', 'units')
+                aisle = state.get('product_aisle', 'Unknown')
+                
+                if stock is not None and stock > 0:
+                    response = (f"We currently have {stock} units of '{name}' in stock "
+                               f"({unit} each), located in aisle {aisle}.")
+                elif stock == 0:
+                    response = f"'{name}' is currently out of stock. Please check back later or ask a staff member."
+                else:
+                    response = f"Stock information for '{name}' is unavailable at the moment."
+            else:
+                response = "I'm sorry, I could not find that product. Could you specify the product name?"
+        
+        # Handle product_query (location queries)
+        elif intent_type == 'product_query':
+            if state.get('product_found'):
+                name = state.get('product_name')
+                aisle = state.get('product_aisle', 'Unknown')
                 info = state.get('product_info')
-                price = state.get('product_price')
-                response = f"Product '{name}': {info}. Price is ${price}."
+                stock = state.get('product_stock')
+                
+                # Include availability info if stock is low or zero
+                stock_notice = ""
+                if stock is not None:
+                    if stock == 0:
+                        stock_notice = " (Currently out of stock)"
+                    elif stock < 10:
+                        stock_notice = f" (Only {stock} left in stock)"
+                
+                response = f"'{name}' is located in aisle {aisle}{stock_notice}. {info}"
             else:
                 response = "I'm sorry, I could not find that product. Could you specify or try again?"
+        
+        # Handle price_query
+        elif intent_type == 'price_query':
+            if state.get('product_found'):
+                name = state.get('product_name')
+                price = state.get('product_price')
+                unit = state.get('product_unit', '')
+                response = f"'{name}' costs ${price} per {unit}." if unit else f"'{name}' costs ${price}."
+            else:
+                response = "I'm sorry, I could not find that product to check the price. Could you specify or try again?"
         
         # Handle other/unknown intent
         else:
             response = ("I'm not sure I understand your request. Could you please rephrase "
-                       "or ask about our products, prices, or store information?")
+                       "or ask about our products, prices, stock availability, or store information?")
     
-    # 🔥 FIX: Add metadata ONCE at the end (removed duplicate)
+    # Add metadata at the end
     execution_path_str = ' → '.join(state.get('execution_path', ['Unknown']))
     response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f} | Path: {execution_path_str}]"
 
@@ -415,7 +458,7 @@ def response_node(state: GraphState) -> GraphState:
         "timestamp": datetime.datetime.now().isoformat(),
         "duration": duration,
         "summary": summary,
-        "execution_path": state.get('execution_path', [])  # 🔥 NEW: Log the path
+        "execution_path": state.get('execution_path', [])
     })
     append_json_entry('conversation_log.json', {
         "node": "ResponseNode",
@@ -424,8 +467,6 @@ def response_node(state: GraphState) -> GraphState:
     })
 
     return state
-
-
 
 # Build the workflow graph
 builder = StateGraph(GraphState)
