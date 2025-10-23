@@ -9,11 +9,8 @@ from dotenv import load_dotenv
 from tools import load_products, find_product
 from hitl import get_human_response
 
-
 load_dotenv()
 
-
-# Define the shared state schema for the graph
 class GraphState(TypedDict):
     user_input: str
     intent: Optional[str]
@@ -26,13 +23,11 @@ class GraphState(TypedDict):
     product_unit: Optional[str]
     product_found: Optional[bool]
     used_human: Optional[bool]
-    response: Optional[str]  # Both HITL and ResponseNode write to this
+    response: Optional[str]  
     execution_path: Optional[list]
     conversation_history: Optional[list]
     last_product: Optional[dict]
 
-
-# Initialize GenAI client
 try:
     client = genai.Client()
     print("[INFO] Gemini API client initialized successfully")
@@ -40,7 +35,6 @@ except Exception as e:
     print(f"[ERROR] Failed to initialize Gemini client: {e}")
     print("Please ensure GEMINI_API_KEY is set in your .env file")
     raise
-
 
 def append_json_entry(filename: str, entry: dict):
     """Append a log entry to a JSON file, creating it if it doesn't exist."""
@@ -52,7 +46,6 @@ def append_json_entry(filename: str, entry: dict):
     data.append(entry)
     with open(filename, 'w') as f:
         json.dump(data, f, indent=2)
-
 
 # Node 1: IntentNode 
 def intent_node(state: GraphState) -> GraphState:
@@ -183,7 +176,6 @@ Response:"""
     return state
 
 
-# Load product data once
 try:
     PRODUCTS = load_products('products.json')
     print(f"[INFO] Loaded {len(PRODUCTS)} products from database")
@@ -299,7 +291,7 @@ def conditional_node(state: GraphState) -> GraphState:
     return state
 
 
-# Node 4: HITLNode - ✅ DIRECTLY SETS RESPONSE AND GOES TO END
+# Node 4: HITLNode 
 def hitl_node(state: GraphState) -> GraphState:
     """Request human intervention and set final response directly."""
     start_time = time.time()
@@ -316,11 +308,9 @@ def hitl_node(state: GraphState) -> GraphState:
     print(f"Confidence: {state.get('intent_confidence', 0.0):.2f}")
     print("="*60 + "\n")
 
-    # Get human response
     human_response = get_human_response()
     state['used_human'] = True
     
-    # ✅ Directly set the final response with metadata
     confidence = state.get('intent_confidence', 0.0)
     intent = state.get('intent', 'unknown')
     execution_path_str = ' → '.join(state.get('execution_path', ['Unknown']))
@@ -348,7 +338,7 @@ def hitl_node(state: GraphState) -> GraphState:
     return state
 
 
-# Node 5: ResponseNode - ONLY HANDLES AUTOMATED RESPONSES
+# Node 5: ResponseNode 
 def response_node(state: GraphState) -> GraphState:
     """Generate automated response based on gathered information."""
     start_time = time.time()
@@ -359,23 +349,18 @@ def response_node(state: GraphState) -> GraphState:
     
     confidence = state.get('intent_confidence', 0.0)
     intent = state.get('intent', 'unknown')
-
-    # Handle each intent type separately
     intent_type = state.get('intent', '')
     
-    # Handle store_info intent
     if intent_type == 'store_info':
         categories = set(p.get('category', 'Unknown') for p in PRODUCTS)
         response = (f"We currently have {len(PRODUCTS)} products in our database "
                    f"across {len(categories)} categories: {', '.join(sorted(categories))}.")
     
-    # Handle complaint intent
     elif intent_type == 'complaint':
         response = ("I'm very sorry to hear about your experience. A customer service "
                    "representative will contact you shortly to address your concerns. "
                    "Your feedback is important to us.")
-    
-    # Handle stock_query intent
+
     elif intent_type == 'stock_query':
         if state.get('product_found'):
             name = state.get('product_name')
@@ -392,8 +377,7 @@ def response_node(state: GraphState) -> GraphState:
                 response = f"Stock information for '{name}' is unavailable at the moment."
         else:
             response = "I'm sorry, I could not find that product. Could you specify the product name?"
-    
-    # Handle product_query intent
+
     elif intent_type == 'product_query':
         if state.get('product_found'):
             name = state.get('product_name')
@@ -411,8 +395,7 @@ def response_node(state: GraphState) -> GraphState:
             response = f"'{name}' is located in aisle {aisle}{stock_notice}. {info}"
         else:
             response = "I'm sorry, I could not find that product. Could you specify or try again?"
-    
-    # Handle price_query intent
+
     elif intent_type == 'price_query':
         if state.get('product_found'):
             name = state.get('product_name')
@@ -421,13 +404,11 @@ def response_node(state: GraphState) -> GraphState:
             response = f"'{name}' costs ${price} per {unit}." if unit else f"'{name}' costs ${price}."
         else:
             response = "I'm sorry, I could not find that product to check the price. Could you specify or try again?"
-    
-    # Handle other/unknown intent
+
     else:
         response = ("I'm not sure I understand your request. Could you please rephrase "
                    "or ask about our products, prices, stock availability, or store information?")
     
-    # Add metadata
     execution_path_str = ' → '.join(state.get('execution_path', ['Unknown']))
     response = f"{response}\n\n[Intent: {intent} | Confidence: {confidence:.2f} | Path: {execution_path_str}]"
 
@@ -453,7 +434,6 @@ def response_node(state: GraphState) -> GraphState:
     return state
 
 
-# Build the workflow graph
 builder = StateGraph(GraphState)
 builder.add_node("IntentNode", intent_node)
 builder.add_node("DBNode", db_node)
@@ -481,7 +461,6 @@ builder.add_conditional_edges("ConditionalNode", routing_func, {
     "ResponseNode": "ResponseNode"
 })
 
-# ✅ Both HITL and ResponseNode go directly to END
 builder.add_edge("HITLNode", END)
 builder.add_edge("ResponseNode", END)
 
